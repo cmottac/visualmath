@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>Impariamo la matematica!</title>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<style>
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  width: 100%;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background-color: #0d1117;
+  color: #c9d1d9;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#header {
+  flex: 0 0 auto;
+  padding: 15px;
+  text-align: center;
+  border-bottom: 1px solid #30363d;
+  background-color: #161b22;
+}
+
+#header h3 { margin: 0 0 5px 0; color: #58a6ff; }
+#header p { margin: 0; font-size: 12px; color: #8b949e; }
+
+#tabs {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: center;
+  background-color: #161b22;
+  border-bottom: 1px solid #30363d;
+}
+
+.tab-button {
+  padding: 14px 25px;
+  background-color: transparent;
+  border: none;
+  color: #8b949e;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 500;
+  border-bottom: 3px solid transparent;
+  transition: all 0.3s;
+}
+
+.tab-button:hover { color: #c9d1d9; background-color: #21262d; }
+.tab-button.active {
+  color: #58a6ff;
+  border-bottom-color: #58a6ff;
+}
+
+#content {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tab-content {
+  display: none;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tab-content.active {
+  display: flex;
+}
+
+#top {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 15px;
+  background-color: #0d1117;
+}
+
+label { margin-right: 10px; font-size: 14px; }
+input[type="number"], select, button {
+  padding: 6px 10px;
+  margin: 2px;
+  border-radius: 6px;
+  border: 1px solid #30363d;
+  background-color: #161b22;
+  color: #c9d1d9;
+  font-size: 14px;
+}
+button { font-weight: bold; cursor: pointer; transition: 0.2s; border: 1px solid #58a6ff; color: #58a6ff; }
+button:hover { background-color: #58a6ff; color: #ffffff; }
+
+#controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+
+svg {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  background-color: #0d1117;
+}
+</style>
+</head>
+<body>
+
+<div id="header">
+  <h3>Impariamo la matematica!</h3>
+  <p>by Carlo Motta</p>
+</div>
+
+<div id="tabs">
+  <button class="tab-button active" onclick="switchTab('moltiplicazione')">Moltiplicazione</button>
+  <button class="tab-button" onclick="switchTab('divisione')">Divisione</button>
+  <button class="tab-button" onclick="switchTab('frazioni')">Frazioni</button>
+  <button class="tab-button" onclick="switchTab('confronto')">Confronto Frazioni</button>
+</div>
+
+<div id="content">
+  <div id="moltiplicazione" class="tab-content active">
+    <div id="top">
+      <h3>Moltiplicazione</h3>
+      <div id="firstProduct">
+        <label>Prodotto 1 → x: <input type="number" id="x1" min="1" max="10" value="8"></label>
+        <label>y: <input type="number" id="y1" min="1" max="10" value="3"></label>
+      </div>
+      <label><input type="checkbox" id="enableSecond"> Aggiungi prodotto 2</label>
+      <div id="secondProduct" style="display:none;">
+        <label>Prodotto 2 → x: <input type="number" id="x2" min="1" max="10" value="3"></label>
+        <label>y: <input type="number" id="y2" min="1" max="10" value="8"></label>
+      </div>
+      <div id="controls">
+        <label><input type="checkbox" id="showNumbers"> Mostra numeri</label>
+        <label><input type="checkbox" id="showTotal" checked> Mostra totale</label>
+        <label>Velocità (ms): <input type="number" id="speed" min="50" max="1000" value="400"></label>
+      </div>
+      <div id="controls">
+        <button onclick="update()">Mostra</button>
+        <button onclick="resetGrid()">Reset</button>
+      </div>
+    </div>
+    <svg id="svg"></svg>
+  </div>
+
+  <div id="divisione" class="tab-content">
+    <div id="top">
+      <h3>Divisione</h3>
+      <div id="divisionProduct">
+        <label>Numero: <input type="number" id="div-x" min="1" max="100" value="15"></label>
+        <label>Diviso in: <input type="number" id="div-y" min="1" max="10" value="3"></label>
+      </div>
+      <div id="controls">
+        <label><input type="checkbox" id="div-showNumbers" checked> Mostra numeri</label>
+        <label>Velocità (ms): <input type="number" id="div-speed" min="50" max="2000" value="800"></label>
+      </div>
+      <div id="controls">
+        <button onclick="showDivisionBlock()">Mostra</button>
+        <button onclick="separateDivisionGroups()">Dividi</button>
+        <button onclick="resetDivisione()">Reset</button>
+      </div>
+    </div>
+    <svg id="div-svg"></svg>
+  </div>
+
+  <div id="frazioni" class="tab-content">
+    <div id="top">
+      <h3>Frazioni</h3>
+      <div style="display: flex; gap: 20px; align-items: center; justify-content: center;">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
+          <input type="number" id="fraz-num" min="0" max="12" value="3" style="width: 60px; font-size: 24px; text-align: center;">
+          <div style="border-top: 3px solid #c9d1d9; width: 60px;"></div>
+          <input type="number" id="fraz-den" min="1" max="12" value="4" style="width: 60px; font-size: 24px; text-align: center;">
+        </div>
+        <div id="fraz-shape-control" style="margin-left: 20px;">
+          <label>Forma: 
+            <select id="fraz-shape">
+              <option value="circle">Cerchio (Torta)</option>
+              <option value="rect">Rettangolo (Barra)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div id="controls">
+        <label><input type="checkbox" id="fraz-showNumbers" checked> Mostra numeri</label>
+        <label>Velocità (ms): <input type="number" id="fraz-speed" min="50" max="2000" value="5000"></label>
+      </div>
+      <div id="controls">
+        <button onclick="showFraction()">Mostra Frazione</button>
+        <button onclick="resetFrazioni()">Reset</button>
+      </div>
+    </div>
+    <svg id="fraz-svg"></svg>
+  </div>
+
+  <div id="confronto" class="tab-content">
+    <div id="top">
+      <h3>Confronto Frazioni</h3>
+      <div style="display: flex; gap: 40px; align-items: center; justify-content: center;">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
+          <span style="font-size: 12px; color: #8b949e;">Frazione 1</span>
+          <input type="number" id="conf-num1" min="0" max="12" value="2" style="width: 60px; font-size: 24px; text-align: center;">
+          <div style="border-top: 3px solid #c9d1d9; width: 60px;"></div>
+          <input type="number" id="conf-den1" min="1" max="12" value="3" style="width: 60px; font-size: 24px; text-align: center;">
+        </div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
+          <span style="font-size: 12px; color: #8b949e;">Frazione 2</span>
+          <input type="number" id="conf-num2" min="0" max="12" value="3" style="width: 60px; font-size: 24px; text-align: center;">
+          <div style="border-top: 3px solid #c9d1d9; width: 60px;"></div>
+          <input type="number" id="conf-den2" min="1" max="12" value="4" style="width: 60px; font-size: 24px; text-align: center;">
+        </div>
+        <div style="margin-left: 20px;">
+          <label>Forma: 
+            <select id="conf-shape">
+              <option value="circle">Cerchio (Torta)</option>
+              <option value="rect">Rettangolo (Barra)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div id="controls">
+        <button onclick="showConfronto()">Confronta</button>
+        <button onclick="resetConfronto()">Reset</button>
+      </div>
+    </div>
+    <svg id="conf-svg"></svg>
+  </div>
+</div>
+
+<script>
+let activeTimeouts = [];
+let divisionState = null;
+let secondVisible = false;
+const size = 10;
+let cellSize, margin, svgSize;
+
+// Funzioni utility per i gradienti (per divisione e frazioni)
+function createCommonGradients(svgElement) {
+  const defs = svgElement.append("defs");
+  const createGrad = (id, c1, c2) => {
+    const g = defs.append("linearGradient").attr("id", id).attr("x1","0%").attr("y1","0%").attr("x2","100%").attr("y2","100%");
+    g.append("stop").attr("offset","0%").attr("stop-color", c1);
+    g.append("stop").attr("offset","100%").attr("stop-color", c2);
+  };
+  createGrad("gradRed", "#ff9999", "#cc4444");
+  createGrad("gradBlue", "#9999ff", "#4444cc");
+  createGrad("gradGrey", "#d1d5da", "#959da5"); // Grigio chiaro per divisione
+  createGrad("gradDarkGrey", "#484f58", "#21262d"); // Per moltiplicazione
+}
+
+function switchTab(tabName) {
+  activeTimeouts.forEach(clearTimeout);
+  activeTimeouts = [];
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-button').forEach(el => el.classList.remove('active'));
+  document.getElementById(tabName).classList.add('active');
+  event.target.classList.add('active');
+  if(tabName === 'moltiplicazione') resizeGrid();
+}
+
+// --- LOGICA MOLTIPLICAZIONE (Originale) ---
+function resizeGrid(){
+  svgSize = Math.min(window.innerWidth, window.innerHeight) * 0.9;
+  cellSize = svgSize / (size + 2);
+  margin = cellSize;
+  const svg = d3.select("#svg");
+  svg.selectAll("*").remove();
+  svg.attr("viewBox", `0 0 ${svgSize} ${svgSize}`).attr("preserveAspectRatio", "xMidYMid meet");
+  
+  const defs = svg.append("defs");
+  const gradRed = defs.append("linearGradient").attr("id","mRed").attr("x1","0%").attr("y1","0%").attr("x2","100%").attr("y2","100%");
+  gradRed.append("stop").attr("offset","0%").attr("stop-color","#ff9999");
+  gradRed.append("stop").attr("offset","100%").attr("stop-color","#cc4444");
+  const gradBlue = defs.append("linearGradient").attr("id","mBlue").attr("x1","0%").attr("y1","0%").attr("x2","100%").attr("y2","100%");
+  gradBlue.append("stop").attr("offset","0%").attr("stop-color","#9999ff");
+  gradBlue.append("stop").attr("offset","100%").attr("stop-color","#4444cc");
+  const gradPurple = defs.append("linearGradient").attr("id","mPurple").attr("x1","0%").attr("y1","0%").attr("x2","100%").attr("y2","100%");
+  gradPurple.append("stop").attr("offset","0%").attr("stop-color","#cc99ff");
+  gradPurple.append("stop").attr("offset","100%").attr("stop-color","#8844cc");
+
+  let cells = [];
+  for(let r=0;r<size;r++) for(let c=0;c<size;c++) cells.push({row:r,col:c});
+
+  svg.selectAll("rect").data(cells).enter().append("rect")
+    .attr("x", d=>margin+d.col*cellSize).attr("y", d=>margin+(size-1-d.row)*cellSize)
+    .attr("width", cellSize-2).attr("height", cellSize-2).attr("rx", 2)
+    .attr("fill","#161b22").attr("stroke","#30363d");
+    
+  svg.selectAll(".colLabel").data(d3.range(1,size+1)).enter().append("text")
+    .attr("x", d=>margin+(d-1)*cellSize+cellSize/2).attr("y", margin+size*cellSize+15)
+    .attr("text-anchor","middle").attr("font-size", cellSize/3).attr("fill","#c9d1d9").text(d=>d);
+  svg.selectAll(".rowLabel").data(d3.range(1,size+1)).enter().append("text")
+    .attr("x", margin-10).attr("y", d=>margin+(size-d)*cellSize+cellSize/2)
+    .attr("text-anchor","end").attr("dominant-baseline","middle").attr("font-size", cellSize/3).attr("fill","#c9d1d9").text(d=>d);
+}
+
+function update(){
+  activeTimeouts.forEach(clearTimeout); activeTimeouts = [];
+  const x1 = +document.getElementById("x1").value, y1 = +document.getElementById("y1").value;
+  let x2=null, y2=null; if(secondVisible){x2=+document.getElementById("x2").value; y2=+document.getElementById("y2").value;}
+  const showNums = document.getElementById("showNumbers").checked;
+  const showTotal = document.getElementById("showTotal").checked;
+  const speed = +document.getElementById("speed").value;
+  const svg = d3.select("#svg");
+  svg.selectAll(".totalText, .cellNum").remove();
+
+  for(let row=0; row<size; row++){
+    const tId = setTimeout(()=>{
+      svg.selectAll("rect").filter(d => d.row === row).each(function(d){
+        let in1 = d.row < y1 && d.col < x1;
+        let in2 = secondVisible && d.row < y2 && d.col < x2;
+        let color="#161b22";
+        if(in1 && in2) color="url(#mPurple)"; else if(in1) color="url(#mRed)"; else if(in2) color="url(#mBlue)";
+        d3.select(this).attr("fill", color);
+      });
+      if(showNums && !secondVisible && row < y1){
+        for(let c=0; c<x1; c++){
+          svg.append("text").attr("class","cellNum")
+            .attr("x", margin+c*cellSize+cellSize/2).attr("y", margin+(size-1-row)*cellSize+cellSize/2)
+            .attr("text-anchor","middle").attr("dominant-baseline","middle").attr("font-size", cellSize/3).attr("fill","#c9d1d9").text(row*x1+c+1);
+        }
+      }
+    }, row*speed);
+    activeTimeouts.push(tId);
+  }
+  if(showTotal){
+    const tId = setTimeout(() => {
+      const drawT = (x, y, v) => svg.append("text").attr("class","totalText").attr("x", margin+(x*cellSize)/2).attr("y", margin+(size-y)*cellSize+(y*cellSize)/2).attr("text-anchor","middle").attr("dominant-baseline","middle").attr("font-size", cellSize*0.6).style("font-weight","bold").attr("fill","#f0f6fc").text(v);
+      drawT(x1, y1, x1*y1); if(secondVisible) drawT(x2, y2, x2*y2);
+    }, size*speed);
+    activeTimeouts.push(tId);
+  }
+}
+function resetGrid(){ activeTimeouts.forEach(clearTimeout); d3.select("#svg").selectAll("rect").attr("fill","#161b22"); d3.select("#svg").selectAll(".totalText, .cellNum").remove(); }
+
+// --- LOGICA DIVISIONE (Migliorata con Grigio Chiaro) ---
+function showDivisionBlock(){
+  activeTimeouts.forEach(clearTimeout); activeTimeouts = [];
+  const totalItems = +document.getElementById("div-x").value, numGroups = +document.getElementById("div-y").value;
+  const itemsPerG = Math.floor(totalItems / numGroups), rem = totalItems % numGroups;
+  const svg = d3.select("#div-svg"); svg.selectAll("*").remove();
+  const rect = document.getElementById("div-svg").getBoundingClientRect();
+  const w = rect.width || 800, h = rect.height || 600;
+  svg.attr("viewBox", `0 0 ${w} ${h}`);
+
+  createCommonGradients(svg);
+
+  const cellSize = Math.max(20, Math.floor(Math.min(w, h) / (Math.max(itemsPerG, 5) + 4)));
+  const rows = []; for(let i=0; i<numGroups; i++) rows.push(itemsPerG); if(rem > 0) rows.push(rem);
+  const blockW = itemsPerG * cellSize, blockH = rows.length * cellSize;
+  const bX = (w - blockW)/2, bY = (h - blockH)/2;
+
+  let idx = 0;
+  rows.forEach((count, r) => {
+    for(let c=0; c<count; c++){
+      svg.append("rect").attr("x", bX + c*cellSize).attr("y", bY + r*cellSize).attr("width", cellSize-2).attr("height", cellSize-2).attr("rx", 4).attr("fill", "url(#gradGrey)").attr("stroke", "#30363d").attr("class", "cell cell-" + idx);
+      idx++;
+    }
+  });
+  if(document.getElementById("div-showNumbers").checked){
+    svg.append("text").attr("class","init-txt").attr("x", bX-40).attr("y", bY+blockH/2).attr("text-anchor","end").attr("dominant-baseline","middle").attr("font-size", 28).attr("fill", "#f0f6fc").style("font-weight","bold").text(totalItems);
+  }
+  divisionState = { svg, w, h, totalItems, numGroups, itemsPerGroup: itemsPerG, remainder: rem, cellSize, bX, bY, rows };
+}
+
+function separateDivisionGroups(){
+  if(!divisionState) return;
+  const s = divisionState, speed = +document.getElementById("div-speed").value;
+  const gap = 40, gH = s.cellSize, totalH = s.rows.length * gH + (s.rows.length-1)*gap;
+  const startX = (s.w - s.itemsPerGroup * s.cellSize)/2, startY = (s.h - totalH)/2;
+
+  let idx = 0;
+  s.rows.forEach((count, r) => {
+    const isRem = (r === s.rows.length-1) && s.remainder > 0;
+    const gY = startY + r*(gH + gap);
+    for(let c=0; c<count; c++){
+      s.svg.select(".cell-" + idx).transition().duration(speed).ease(d3.easeCubicInOut).attr("x", startX + c*s.cellSize).attr("y", gY).attr("fill", isRem ? "url(#gradBlue)" : "url(#gradRed)");
+      idx++;
+    }
+  });
+  setTimeout(() => drawFinalUI(s, startX, startY, totalH, gap), speed);
+}
+
+function drawFinalUI(s, startX, startY, totalH, gap){
+  const compH = s.numGroups * s.cellSize + (s.numGroups-1)*gap;
+  const bX = startX + s.itemsPerGroup*s.cellSize + 90;
+  const line = (x1, y1, x2, y2) => s.svg.append("line").attr("x1",x1).attr("y1",y1).attr("x2",x2).attr("y2",y2).attr("stroke","#c9d1d9").attr("stroke-width",2);
+  line(bX+15, startY-10, bX, startY-10); line(bX+15, startY-10, bX+15, startY+compH+10); line(bX+15, startY+compH+10, bX, startY+compH+10);
+  s.svg.append("text").attr("x", bX+25).attr("y", startY+compH/2).attr("dominant-baseline","middle").attr("fill","#c9d1d9").text(s.numGroups + " gruppi");
+  const eqY = startY - 50; const txt = s.svg.append("text").attr("x", s.w/2).attr("y", eqY).attr("text-anchor","middle").attr("font-size",24).attr("fill","#f0f6fc").style("font-weight","bold");
+  txt.append("tspan").text(s.totalItems + " ÷ " + s.numGroups + " = ");
+  txt.append("tspan").attr("fill","#ff6666").text(s.itemsPerGroup);
+  if(s.remainder > 0) { txt.append("tspan").attr("fill","#f0f6fc").text(" resto "); txt.append("tspan").attr("fill","#5ba3ff").text(s.remainder); }
+}
+function resetDivisione(){ d3.select("#div-svg").selectAll("*").remove(); divisionState = null; }
+
+// --- LOGICA FRAZIONI (Nuova Forma Rettangolo) ---
+function showFraction(){
+  activeTimeouts.forEach(clearTimeout); activeTimeouts = [];
+  const num = +document.getElementById("fraz-num").value, den = +document.getElementById("fraz-den").value;
+  const shape = document.getElementById("fraz-shape").value;
+  const speed = +document.getElementById("fraz-speed").value, svg = d3.select("#fraz-svg");
+  svg.selectAll("*").remove();
+  const rct = document.getElementById("fraz-svg").getBoundingClientRect();
+  const w = rct.width || 800, h = rct.height || 600;
+
+  createCommonGradients(svg);
+
+  const numFigures = Math.ceil(num / den) || 1;
+  const gap = 20;
+
+  if(shape === "circle"){
+    const rad = Math.min(w,h)*0.28 / Math.sqrt(numFigures);
+    const totalW = numFigures * rad * 2 + (numFigures-1) * gap;
+    const startX = (w/2 - 100) - totalW/2 + rad;
+    const cY = h/2;
+
+    let sliceIdx = 0;
+    for(let f=0; f<numFigures; f++){
+      const cX = startX + f * (rad*2 + gap);
+      for(let i=0; i<den; i++){
+        const start = (i/den)*2*Math.PI - Math.PI/2, end = ((i+1)/den)*2*Math.PI - Math.PI/2;
+        const path = `M ${cX} ${cY} L ${cX+rad*Math.cos(start)} ${cY+rad*Math.sin(start)} A ${rad} ${rad} 0 0 1 ${cX+rad*Math.cos(end)} ${cY+rad*Math.sin(end)} Z`;
+        svg.append("path").attr("d", path).attr("fill","url(#gradRed)").attr("stroke","#0d1117").attr("stroke-width",2).attr("class",`slice-${sliceIdx}`);
+        sliceIdx++;
+      }
+    }
+    const delay = speed / (num + 1);
+    for(let i=0; i<num; i++){
+      activeTimeouts.push(setTimeout(() => svg.select(`.slice-${i}`).transition().duration(800).attr("fill","url(#gradBlue)"), (i+1)*delay));
+    }
+  } else {
+    const bW = Math.min(w*0.6, 500) / numFigures - gap, bH = 80;
+    const totalW = numFigures * bW + (numFigures-1) * gap;
+    const startX = (w/2 - 100) - totalW/2;
+    const bY = h/2 - bH/2;
+    const sliceW = bW / den;
+
+    let sliceIdx = 0;
+    for(let f=0; f<numFigures; f++){
+      const bX = startX + f * (bW + gap);
+      for(let i=0; i<den; i++){
+        svg.append("rect").attr("x", bX + i*sliceW).attr("y", bY).attr("width", sliceW).attr("height", bH).attr("fill","url(#gradRed)").attr("stroke","#0d1117").attr("stroke-width",2).attr("class",`slice-${sliceIdx}`);
+        sliceIdx++;
+      }
+    }
+    const delay = speed / (num + 1);
+    for(let i=0; i<num; i++){
+      activeTimeouts.push(setTimeout(() => svg.select(`.slice-${i}`).transition().duration(800).attr("fill","url(#gradBlue)"), (i+1)*delay));
+    }
+  }
+
+  // UI Testuale Frazione
+  const fX = w/2 + 250, fY = h/2;
+  svg.append("text").attr("x", fX).attr("y", fY-20).attr("text-anchor","middle").attr("font-size",48).attr("fill","#5ba3ff").style("font-weight","bold").text(num);
+  svg.append("line").attr("x1", fX-40).attr("y1", fY).attr("x2", fX+40).attr("y2", fY).attr("stroke","#c9d1d9").attr("stroke-width",3);
+  svg.append("text").attr("x", fX).attr("y", fY+55).attr("text-anchor","middle").attr("font-size",48).attr("fill","#ff6666").style("font-weight","bold").text(den);
+}
+
+function resetFrazioni(){ d3.select("#fraz-svg").selectAll("*").remove(); }
+
+// --- LOGICA CONFRONTO FRAZIONI ---
+function showConfronto(){
+  const svg = d3.select("#conf-svg"); svg.selectAll("*").remove();
+  const rct = document.getElementById("conf-svg").getBoundingClientRect();
+  const w = rct.width || 800, h = rct.height || 600;
+  createCommonGradients(svg);
+
+  const frazioni = [
+    { num: +document.getElementById("conf-num1").value, den: +document.getElementById("conf-den1").value },
+    { num: +document.getElementById("conf-num2").value, den: +document.getElementById("conf-den2").value }
+  ];
+  const shape = document.getElementById("conf-shape").value;
+
+  frazioni.forEach((f, idx) => {
+    const offsetY = idx === 0 ? h * 0.3 : h * 0.7;
+    const numFigures = Math.ceil(f.num / f.den) || 1;
+    const gap = 15;
+
+    if(shape === "circle"){
+      const rad = Math.min(w, h) * 0.15 / Math.sqrt(numFigures);
+      const totalW = numFigures * rad * 2 + (numFigures - 1) * gap;
+      const startX = w * 0.35 - totalW / 2 + rad;
+
+      let sliceIdx = 0;
+      for(let fig = 0; fig < numFigures; fig++){
+        const cX = startX + fig * (rad * 2 + gap);
+        for(let i = 0; i < f.den; i++){
+          const start = (i / f.den) * 2 * Math.PI - Math.PI / 2;
+          const end = ((i + 1) / f.den) * 2 * Math.PI - Math.PI / 2;
+          const path = `M ${cX} ${offsetY} L ${cX + rad * Math.cos(start)} ${offsetY + rad * Math.sin(start)} A ${rad} ${rad} 0 0 1 ${cX + rad * Math.cos(end)} ${offsetY + rad * Math.sin(end)} Z`;
+          const fill = sliceIdx < f.num ? "url(#gradBlue)" : "url(#gradRed)";
+          svg.append("path").attr("d", path).attr("fill", fill).attr("stroke", "#0d1117").attr("stroke-width", 2);
+          sliceIdx++;
+        }
+      }
+    } else {
+      const bW = Math.min(w * 0.5, 300) / numFigures - gap, bH = 50;
+      const totalW = numFigures * bW + (numFigures - 1) * gap;
+      const startX = w * 0.35 - totalW / 2;
+      const bY = offsetY - bH / 2;
+      const sliceW = bW / f.den;
+
+      let sliceIdx = 0;
+      for(let fig = 0; fig < numFigures; fig++){
+        const bX = startX + fig * (bW + gap);
+        for(let i = 0; i < f.den; i++){
+          const fill = sliceIdx < f.num ? "url(#gradBlue)" : "url(#gradRed)";
+          svg.append("rect").attr("x", bX + i * sliceW).attr("y", bY).attr("width", sliceW).attr("height", bH).attr("fill", fill).attr("stroke", "#0d1117").attr("stroke-width", 2);
+          sliceIdx++;
+        }
+      }
+    }
+
+    // Etichetta frazione
+    const fX = w * 0.75;
+    svg.append("text").attr("x", fX).attr("y", offsetY - 15).attr("text-anchor", "middle").attr("font-size", 36).attr("fill", "#5ba3ff").style("font-weight", "bold").text(f.num);
+    svg.append("line").attr("x1", fX - 30).attr("y1", offsetY).attr("x2", fX + 30).attr("y2", offsetY).attr("stroke", "#c9d1d9").attr("stroke-width", 3);
+    svg.append("text").attr("x", fX).attr("y", offsetY + 40).attr("text-anchor", "middle").attr("font-size", 36).attr("fill", "#ff6666").style("font-weight", "bold").text(f.den);
+  });
+
+  // Simbolo confronto
+  const v1 = frazioni[0].num / frazioni[0].den, v2 = frazioni[1].num / frazioni[1].den;
+  const symbol = v1 > v2 ? ">" : v1 < v2 ? "<" : "=";
+  svg.append("text").attr("x", w / 2).attr("y", h / 2).attr("text-anchor", "middle").attr("dominant-baseline", "middle").attr("font-size", 48).attr("fill", "#f0f6fc").style("font-weight", "bold").text(symbol);
+}
+
+function resetConfronto(){ d3.select("#conf-svg").selectAll("*").remove(); }
+
+window.addEventListener("resize", resizeGrid);
+resizeGrid();
+document.getElementById("enableSecond").addEventListener("change", function(){ document.getElementById("secondProduct").style.display = this.checked ? "block" : "none"; secondVisible = this.checked; });
+</script>
+</body>
+</html>
